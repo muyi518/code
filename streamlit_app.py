@@ -3,9 +3,9 @@ import pandas as pd
 import numpy as np
 
 # 页面基础配置
-st.set_page_config(page_title="房贷统计计算器", layout="wide")
-st.title("🏠 房贷统计计算器")
-st.caption("支持等额本息与等额本金对比，自动生成还款计划表")
+st.set_page_config(page_title="房贷计算器", layout="wide")
+st.title("🏠 房贷计算器")
+st.caption("支持等额本息与等额本金对比，自动生成还款计划表--潇洒🐑")
 
 # --- 侧边栏：输入参数 ---
 st.sidebar.header("贷款参数设置")
