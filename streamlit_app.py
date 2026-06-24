@@ -9,7 +9,7 @@ st.caption("支持等额本息与等额本金对比，自动生成还款计划�
 
 # --- 侧边栏：输入参数 ---
 st.sidebar.header("贷款参数设置")
-total_price = st.sidebar.number_input("房屋总价 (万元)", min_value=0.0, value=40.0, step=10.0)
+total_price = st.sidebar.number_input("房屋总价 (万元)", min_value=0.0, value=100.0, step=10.0)
 down_payment_rate = st.sidebar.slider("首付比例 (%)", min_value=0, max_value=90, value=0, step=5)
 loan_years = st.sidebar.slider("贷款年限 (年)", min_value=1, max_value=30, value=10)
 annual_rate = st.sidebar.number_input("年利率 (%)", min_value=0.0, value=2.6, step=0.05) / 100
