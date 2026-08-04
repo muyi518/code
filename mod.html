@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>房贷计算器</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #6366f1;
+            --primary-dark: #4338ca;
+            --bg: #f0f2f5;
+            --card-bg: #ffffff;
+            --text: #1f2937;
+            --text-secondary: #6b7280;
+            --text-tertiary: #9ca3af;
+            --border: #e5e7eb;
+            --green: #10b981;
+            --green-light: rgba(16, 185, 129, 0.12);
+            --orange: #f59e0b;
+            --orange-light: rgba(245, 158, 11, 0.12);
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            --shadow-lg: 0 4px 20px rgba(0, 0, 0, 0.08);
+            --radius: 16px;
+            --radius-sm: 10px;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            overscroll-behavior-y: none;
+        }
+
+        .app {
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: var(--bg);
+            position: relative;
+        }
+
+        /* ===== Header ===== */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 16px;
+            padding-top: calc(16px + env(safe-area-inset-top));
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(79, 70, 229, 0.25);
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .header .subtitle {
+            font-size: 12px;
+            opacity: 0.85;
+            margin-top: 4px;
+            font-weight: 400;
+        }
+
+        /* ===== Content ===== */
+        .content {
+            padding: 12px 12px 24px;
+        }
+
+        /* ===== Card ===== */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow);
+            animation: fadeUp 0.3s ease;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 14px;
+        }
+
+        /* ===== Form ===== */
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .form-label .value {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--primary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 44px 12px 14px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--text);
+            background: #f9fafb;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s;
+            -webkit-appearance: none;
+            appearance: none;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .form-input:focus {
+            border-color: var(--primary);
+            background: #fff;
+        }
+
+        .input-suffix {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-tertiary);
+            font-size: 14px;
+            pointer-events: none;
+            font-weight: 500;
+        }
+
+        /* ===== Range Slider ===== */
+        .form-range {
+            width: 100%;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(to right, var(--primary) var(--fill, 0%), var(--border) var(--fill, 0%));
+            outline: none;
+            margin: 6px 0 2px;
+        }
+
+        .form-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.4);
+            border: 3px solid #fff;
+            transition: transform 0.15s;
+        }
+
+        .form-range::-webkit-slider-thumb:active {
+            transform: scale(1.2);
+        }
+
+        .form-range::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            border: 3px solid #fff;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.4);
+        }
+
+        /* ===== Segmented Control ===== */
+        .segmented {
+            display: flex;
+            background: #f3f4f6;
+            border-radius: var(--radius-sm);
+            padding: 3px;
+            gap: 3px;
+        }
+
+        .segmented-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.25s;
+            white-space: nowrap;
+        }
+
+        .segmented-btn.active {
+            background: var(--card-bg);
+            color: var(--primary);
+            font-weight: 600;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+
+        /* ===== Hero Metric (Summary) ===== */
+        .summary-card {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            overflow: hidden;
+        }
+
+        .summary-card .card-title {
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .hero-metric {
+            text-align: center;
+            padding: 4px 0 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+            margin-bottom: 12px;
+        }
+
+        .hero-label {
+            font-size: 13px;
+            opacity: 0.8;
+        }
+
+        .hero-value {
+            font-size: 34px;
+            font-weight: 700;
+            margin: 6px 0 2px;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -1px;
+        }
+
+        .hero-unit {
+            font-size: 13px;
+            opacity: 0.7;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 9px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 14px;
+        }
+
+        .summary-row:last-child {
+            border-bottom: none;
+        }
+
+        .summary-label {
+            opacity: 0.85;
+        }
+
+        .summary-value {
+            font-weight: 600;
+            font-size: 15px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ===== Comparison ===== */
+        .compare-header {
+            display: flex;
+            justify-content: flex-end;
+            gap: 16px;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+
+        .compare-header span {
+            font-weight: 600;
+        }
+
+        .compare-header .dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 4px;
+            vertical-align: middle;
+        }
+
+        .compare-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 11px 0;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        .compare-row:last-child {
+            border-bottom: none;
+        }
+
+        .compare-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .compare-values {
+            display: flex;
+            gap: 16px;
+        }
+
+        .compare-value {
+            font-size: 14px;
+            font-weight: 600;
+            text-align: right;
+            min-width: 76px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .compare-value.ei { color: var(--primary); }
+        .compare-value.ep { color: var(--green); }
+
+        /* ===== Chart ===== */
+        .chart-container {
+            position: relative;
+            height: 220px;
+        }
+
+        .chart-legend {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin-top: 10px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .legend-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+
+        /* ===== Table ===== */
+        .table-wrapper {
+            max-height: 380px;
+            overflow: auto;
+            -webkit-overflow-scrolling: touch;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        thead {
+            background: #f9fafb;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        th {
+            padding: 10px 14px;
+            text-align: right;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 12px;
+            border-bottom: 2px solid var(--border);
+            white-space: nowrap;
+        }
+
+        th:first-child { text-align: center; }
+
+        td {
+            padding: 8px 14px;
+            text-align: right;
+            color: var(--text);
+            border-bottom: 1px solid #f3f4f6;
+            font-variant-numeric: tabular-nums;
+        }
+
+        td:first-child {
+            text-align: center;
+            color: var(--text-tertiary);
+            font-weight: 500;
+        }
+
+        td.principal { color: var(--green); }
+        td.interest { color: var(--orange); }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* ===== Download Button ===== */
+        .download-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: var(--radius);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(79, 70, 229, 0.3);
+            transition: transform 0.1s, box-shadow 0.2s;
+            margin-bottom: 12px;
+        }
+
+        .download-btn:active {
+            transform: scale(0.97);
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
+        }
+
+        /* ===== Footer ===== */
+        .footer {
+            text-align: center;
+            padding: 8px 0 16px;
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+
+        /* ===== Scrollbar styling ===== */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--text-tertiary);
+            border-radius: 2px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <header class="header">
+        <h1>🏠 房贷计算器</h1>
+        <div class="subtitle">等额本息 vs 等额本金 · 自动生成还款计划</div>
+    </header>
+
+    <main class="content">
+        <!-- ===== Input Card ===== -->
+        <section class="card">
+            <div class="card-title">⚙️ 贷款参数</div>
+
+            <div class="form-group">
+                <div class="form-label">
+                    <span>房屋总价</span>
+                    <span class="value" id="totalPriceDisplay">100 万元</span>
+                </div>
+                <div class="input-wrapper">
+                    <input type="number" class="form-input" id="totalPrice" value="100" min="0" step="10" inputmode="decimal">
+                    <span class="input-suffix">万元</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="form-label">
+                    <span>首付比例</span>
+                    <span class="value" id="downPaymentDisplay">0%</span>
+                </div>
+                <input type="range" class="form-range" id="downPayment" value="0" min="0" max="90" step="5">
+            </div>
+
+            <div class="form-group">
+                <div class="form-label">
+                    <span>贷款年限</span>
+                    <span class="value" id="loanYearsDisplay">10 年</span>
+                </div>
+                <input type="range" class="form-range" id="loanYears" value="10" min="1" max="30" step="1">
+            </div>
+
+            <div class="form-group">
+                <div class="form-label">
+                    <span>年利率</span>
+                    <span class="value" id="annualRateDisplay">2.60%</span>
+                </div>
+                <div class="input-wrapper">
+                    <input type="number" class="form-input" id="annualRate" value="2.6" min="0" step="0.05" inputmode="decimal">
+                    <span class="input-suffix">%</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="form-label"><span>还款方式</span></div>
+                <div class="segmented" id="repaymentMethod">
+                    <button class="segmented-btn active" data-method="ei">等额本息</button>
+                    <button class="segmented-btn" data-method="ep">等额本金</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Summary Card ===== -->
+        <section class="card summary-card">
+            <div class="card-title">📊 计算结果</div>
+            <div id="summaryContent"></div>
+        </section>
+
+        <!-- ===== Comparison Card ===== -->
+        <section class="card">
+            <div class="card-title">📊 核心指标对比</div>
+            <div class="compare-header">
+                <span><span class="dot" style="background:var(--primary)"></span>等额本息</span>
+                <span><span class="dot" style="background:var(--green)"></span>等额本金</span>
+            </div>
+            <div id="comparisonContent"></div>
+        </section>
+
+        <!-- ===== Chart Card ===== -->
+        <section class="card">
+            <div class="card-title">📈 还款趋势图 <span id="chartMethodLabel" style="font-size:12px;font-weight:400;color:var(--text-tertiary)">(等额本息)</span></div>
+            <div class="chart-container">
+                <canvas id="chart"></canvas>
+            </div>
+            <div class="chart-legend">
+                <span><span class="legend-dot" style="background:#10b981"></span>本金</span>
+                <span><span class="legend-dot" style="background:#f59e0b"></span>利息</span>
+            </div>
+        </section>
+
+        <!-- ===== Schedule Card ===== -->
+        <section class="card">
+            <div class="card-title" id="scheduleTitle">📋 详细还款计划表</div>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>期数</th>
+                            <th>月供</th>
+                            <th>本金</th>
+                            <th>利息</th>
+                            <th>剩余本金</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scheduleBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <button class="download-btn" id="downloadBtn">📥 下载还款计划表 (CSV)</button>
+
+        <div class="footer">潇洒🐑 · 房贷计算器</div>
+    </main>
+</div>
+
+<script>
+// ============ State ============
+let currentMethod = 'ei';
+let chart = null;
+let scheduleData = [];
+
+// ============ DOM ============
+const els = {
+    totalPrice:    document.getElementById('totalPrice'),
+    downPayment:   document.getElementById('downPayment'),
+    loanYears:     document.getElementById('loanYears'),
+    annualRate:    document.getElementById('annualRate'),
+    totalPriceDisplay:  document.getElementById('totalPriceDisplay'),
+    downPaymentDisplay: document.getElementById('downPaymentDisplay'),
+    loanYearsDisplay:    document.getElementById('loanYearsDisplay'),
+    annualRateDisplay:  document.getElementById('annualRateDisplay'),
+};
+
+// ============ Utils ============
+function fmt(n) {
+    return n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fmtShort(n) {
+    if (Math.abs(n) >= 100000) return (n / 10000).toFixed(1) + '万';
+    if (Math.abs(n) >= 10000)  return (n / 10000).toFixed(2) + '万';
+    return Math.round(n).toLocaleString('zh-CN');
+}
+
+function updateRangeFill(el) {
+    const min = parseFloat(el.min);
+    const max = parseFloat(el.max);
+    const val = parseFloat(el.value);
+    const pct = ((val - min) / (max - min)) * 100;
+    el.style.setProperty('--fill', pct + '%');
+}
+
+// ============ Core Calculation ============
+function calculate() {
+    const totalPrice     = parseFloat(els.totalPrice.value) || 0;
+    const downPaymentPct = parseFloat(els.downPayment.value) || 0;
+    const loanYears      = parseInt(els.loanYears.value) || 1;
+    const annualRatePct   = parseFloat(els.annualRate.value) || 0;
+
+    const loanAmount   = totalPrice * (1 - downPaymentPct / 100) * 10000;
+    const totalMonths  = loanYears * 12;
+    const annualRate   = annualRatePct / 100;
+    const monthlyRate  = annualRate / 12;
+
+    // --- 等额本息 ---
+    let monthlyPaymentEI, totalInterestEI;
+    if (monthlyRate === 0) {
+        monthlyPaymentEI = loanAmount / totalMonths;
+    } else {
+        const pow = Math.pow(1 + monthlyRate, totalMonths);
+        monthlyPaymentEI = loanAmount * monthlyRate * pow / (pow - 1);
+    }
+    totalInterestEI = monthlyPaymentEI * totalMonths - loanAmount;
+
+    // --- 等额本金 ---
+    const monthlyPrincipal = loanAmount / totalMonths;
+    const firstMonthEP     = monthlyPrincipal + loanAmount * monthlyRate;
+    const lastMonthEP      = monthlyPrincipal + monthlyPrincipal * monthlyRate;
+    const totalInterestEP  = (totalMonths + 1) * loanAmount * monthlyRate / 2;
+
+    // --- 还款计划表 ---
+    const schedule = [];
+    let remaining = loanAmount;
+
+    if (currentMethod === 'ei') {
+        for (let m = 1; m <= totalMonths; m++) {
+            const interest  = remaining * monthlyRate;
+            const principal = monthlyPaymentEI - interest;
+            remaining -= principal;
+            schedule.push({ month: m, payment: monthlyPaymentEI, principal, interest, remaining: Math.max(remaining, 0) });
+        }
+    } else {
+        for (let m = 1; m <= totalMonths; m++) {
+            const interest = remaining * monthlyRate;
+            remaining -= monthlyPrincipal;
+            schedule.push({ month: m, payment: monthlyPrincipal + interest, principal: monthlyPrincipal, interest, remaining: Math.max(remaining, 0) });
+        }
+    }
+
+    // --- 图表数据 ---
+    const months = Array.from({ length: totalMonths }, (_, i) => i + 1);
+    let chartData;
+
+    if (currentMethod === 'ei') {
+        const powN = Math.pow(1 + monthlyRate, totalMonths);
+        const principalArr = months.map(m => monthlyPaymentEI * Math.pow(1 + monthlyRate, m - 1) / powN);
+        const interestArr  = principalArr.map(p => monthlyPaymentEI - p);
+        chartData = { months, principal: principalArr, interest: interestArr };
+    } else {
+        const principalArr = new Array(totalMonths).fill(monthlyPrincipal);
+        const interestArr  = months.map(m => monthlyPrincipal * monthlyRate * (totalMonths - m + 1));
+        chartData = { months, principal: principalArr, interest: interestArr };
+    }
+
+    return {
+        loanAmount, totalMonths, monthlyRate,
+        monthlyPaymentEI, totalInterestEI,
+        monthlyPrincipal, firstMonthEP, lastMonthEP, totalInterestEP,
+        schedule, chartData,
+        methodLabel: currentMethod === 'ei' ? '等额本息' : '等额本金'
+    };
+}
+
+// ============ Render ============
+function render() {
+    const d = calculate();
+
+    // --- Summary ---
+    const summaryEl = document.getElementById('summaryContent');
+    if (currentMethod === 'ei') {
+        summaryEl.innerHTML = `
+            <div class="hero-metric">
+                <div class="hero-label">每月还款（固定）</div>
+                <div class="hero-value">${fmt(d.monthlyPaymentEI)}</div>
+                <div class="hero-unit">元 / 月</div>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label">贷款总额</span>
+                <span class="summary-value">${fmt(d.loanAmount)} 元</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label">总利息</span>
+                <span class="summary-value">${fmt(d.totalInterestEI)} 元</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label">总还款额</span>
+                <span class="summary-value">${fmt(d.monthlyPaymentEI * d.totalMonths)} 元</span>
+            </div>
+        `;
+    } else {
+        summaryEl.innerHTML = `
+            <div class="hero-metric">
+                <div class="hero-label">首月还款（逐月递减）</div>
+                <div class="hero-value">${fmt(d.firstMonthEP)}</div>
+                <div class="hero-unit">元 / 月</div>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label">贷款总额</span>
+                <span class="summary-value">${fmt(d.loanAmount)} 元</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label">末月还款</span>
+                <span class="summary-value">${fmt(d.lastMonthEP)} 元</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label">总利息</span>
+                <span class="summary-value">${fmt(d.totalInterestEP)} 元</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label">总还款额</span>
+                <span class="summary-value">${fmt(d.loanAmount + d.totalInterestEP)} 元</span>
+            </div>
+        `;
+    }
+
+    // --- Comparison ---
+    const compareEl = document.getElementById('comparisonContent');
+    compareEl.innerHTML = `
+        <div class="compare-row">
+            <span class="compare-label">首月还款</span>
+            <div class="compare-values">
+                <span class="compare-value ei">${fmt(d.monthlyPaymentEI)}</span>
+                <span class="compare-value ep">${fmt(d.firstMonthEP)}</span>
+            </div>
+        </div>
+        <div class="compare-row">
+            <span class="compare-label">末月还款</span>
+            <div class="compare-values">
+                <span class="compare-value ei">${fmt(d.monthlyPaymentEI)}</span>
+                <span class="compare-value ep">${fmt(d.lastMonthEP)}</span>
+            </div>
+        </div>
+        <div class="compare-row">
+            <span class="compare-label">总利息</span>
+            <div class="compare-values">
+                <span class="compare-value ei">${fmt(d.totalInterestEI)}</span>
+                <span class="compare-value ep">${fmt(d.totalInterestEP)}</span>
+            </div>
+        </div>
+        <div class="compare-row">
+            <span class="compare-label">总还款额</span>
+            <div class="compare-values">
+                <span class="compare-value ei">${fmt(d.monthlyPaymentEI * d.totalMonths)}</span>
+                <span class="compare-value ep">${fmt(d.loanAmount + d.totalInterestEP)}</span>
+            </div>
+        </div>
+    `;
+
+    // --- Chart ---
+    document.getElementById('chartMethodLabel').textContent = `(${d.methodLabel})`;
+    renderChart(d.chartData);
+
+    // --- Schedule Table ---
+    document.getElementById('scheduleTitle').textContent = `📋 详细还款计划表 (${d.methodLabel})`;
+    const tbody = document.getElementById('scheduleBody');
+    let html = '';
+    for (const r of d.schedule) {
+        html += `<tr>
+            <td>${r.month}</td>
+            <td>${fmt(r.payment)}</td>
+            <td class="principal">${fmt(r.principal)}</td>
+            <td class="interest">${fmt(r.interest)}</td>
+            <td>${fmt(r.remaining)}</td>
+        </tr>`;
+    }
+    tbody.innerHTML = html;
+
+    scheduleData = d.schedule;
+}
+
+// ============ Chart ============
+function renderChart(data) {
+    const ctx = document.getElementById('chart').getContext('2d');
+    if (chart) chart.destroy();
+
+    chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: data.months,
+            datasets: [
+                {
+                    label: '本金',
+                    data: data.principal,
+                    backgroundColor: 'rgba(16, 185, 129, 0.25)',
+                    borderColor: '#10b981',
+                    borderWidth: 1.5,
+                    fill: true,
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
+                    tension: 0.3
+                },
+                {
+                    label: '利息',
+                    data: data.interest,
+                    backgroundColor: 'rgba(245, 158, 11, 0.25)',
+                    borderColor: '#f59e0b',
+                    borderWidth: 1.5,
+                    fill: true,
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
+                    tension: 0.3
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { intersect: false, mode: 'index' },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: 'rgba(31, 41, 55, 0.92)',
+                    padding: 10,
+                    cornerRadius: 8,
+                    titleFont: { size: 13 },
+                    bodyFont: { size: 12 },
+                    callbacks: {
+                        title: (items) => '第 ' + items[0].label + ' 月',
+                        label: (ctx) => ctx.dataset.label + ': ' + fmt(ctx.parsed.y) + ' 元'
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: { display: false },
+                    border: { display: false },
+                    ticks: { font: { size: 10 }, maxTicksLimit: 6, color: '#9ca3af' }
+                },
+                y: {
+                    grid: { color: '#f3f4f6' },
+                    border: { display: false },
+                    ticks: { font: { size: 10 }, color: '#9ca3af', callback: (v) => fmtShort(v) }
+                }
+            }
+        }
+    });
+}
+
+// ============ CSV Download ============
+function downloadCSV() {
+    const methodLabel = currentMethod === 'ei' ? '等额本息' : '等额本金';
+    const headers = ['期数', '月供 (元)', '本金 (元)', '利息 (元)', '剩余本金 (元)'];
+    const rows = scheduleData.map(r => [r.month, r.payment.toFixed(2), r.principal.toFixed(2), r.interest.toFixed(2), r.remaining.toFixed(2)]);
+    const csv = '\uFEFF' + headers.join(',') + '\n' + rows.map(r => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${methodLabel}_房贷还款计划表.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
+// ============ Event Wiring ============
+function updateDisplays() {
+    els.totalPriceDisplay.textContent  = (parseFloat(els.totalPrice.value) || 0) + ' 万元';
+    els.downPaymentDisplay.textContent = (parseFloat(els.downPayment.value) || 0) + '%';
+    els.loanYearsDisplay.textContent   = (parseInt(els.loanYears.value) || 0) + ' 年';
+    els.annualRateDisplay.textContent  = (parseFloat(els.annualRate.value) || 0).toFixed(2) + '%';
+}
+
+function init() {
+    // Input change
+    ['totalPrice', 'downPayment', 'loanYears', 'annualRate'].forEach(key => {
+        els[key].addEventListener('input', () => {
+            updateDisplays();
+            if (els[key].type === 'range') updateRangeFill(els[key]);
+            render();
+        });
+    });
+
+    // Segmented control
+    document.querySelectorAll('.segmented-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.segmented-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentMethod = btn.dataset.method;
+            render();
+        });
+    });
+
+    // Download
+    document.getElementById('downloadBtn').addEventListener('click', downloadCSV);
+
+    // Init range fills
+    updateRangeFill(els.downPayment);
+    updateRangeFill(els.loanYears);
+
+    // Initial render
+    updateDisplays();
+    render();
+}
+
+init();
+</script>
+</body>
+</html>
